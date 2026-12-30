@@ -1,0 +1,15 @@
+import fs from "node:fs";
+import path from "node:path";
+const cfg = path.join(process.env.APPDATA, "xdg.config", ".wrangler", "config", "default.toml");
+const token = fs.readFileSync(cfg, "utf8").match(/oauth_token\s*=\s*"([^"]+)"/)?.[1];
+const accountId = "823266eb234c95ea3326b9c6927d13aa";
+const headers = { Authorization: `Bearer ${token}` };
+const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}`;
+let r = await fetch(`${base}/workers/scripts/critter-circuit/deployments`, { headers });
+let j = await r.json();
+console.log("DEPLOYMENTS", r.status, JSON.stringify((j.result || {}).deployments?.slice?.(0, 3) || j.result || j).slice(0, 2500));
+r = await fetch(`${base}/workers/scripts/critter-circuit/versions`, { headers });
+j = await r.json();
+console.log("VERSIONS", r.status, JSON.stringify((j.result?.items || []).slice(0, 3)).slice(0, 1500));
+r = await fetch(`${base}/workers/scripts/critter-circuit/settings`, { headers });
+console.log("SETTINGS", r.status, (await r.text()).slice(0, 900));

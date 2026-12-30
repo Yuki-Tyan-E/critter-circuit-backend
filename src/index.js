@@ -1,6 +1,7 @@
 const MAX_SYMBOLS = 200;
 const STREAM_TTL_MS = 120000;
 const MAX_EXPORT_CHARS = 6800;
+const MAX_SLOT = 15;
 
 export default {
   async fetch(request, env) {
@@ -11,14 +12,17 @@ export default {
 
     const ip = request.headers.get("CF-Connecting-IP") || "0.0.0.0";
     const day = new Date().toISOString().slice(0, 10);
-    const key = await sha256(`${env.IP_SALT || "dev-salt"}|${day}|${ip}`);
 
     if (path === "/health") {
       const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM teams").first();
       return text(`ok teams=${r.n}`);
     }
 
-    if (path === "/b") {
+    const mb = path.match(/^\/b\/(\d+)$/);
+    if (mb) {
+      const slot = Number(mb[1]);
+      if (!Number.isInteger(slot) || slot < 0 || slot > MAX_SLOT) return text("bad slot", 400);
+      const key = await streamKey(env, ip, day, slot);
       const now = Date.now();
       await env.DB.prepare(
         "INSERT INTO streams (key, buffer, symbols, created_at, updated_at) VALUES (?, '', 0, ?, ?) " +
@@ -27,11 +31,14 @@ export default {
       return text("ok");
     }
 
-    const ms = path.match(/^\/s\/(\d+)$/);
+    const ms = path.match(/^\/s\/(\d+)\/(\d+)$/);
     if (ms) {
-      const sym = Number(ms[1]);
+      const slot = Number(ms[1]);
+      const sym = Number(ms[2]);
+      if (!Number.isInteger(slot) || slot < 0 || slot > MAX_SLOT) return text("bad slot", 400);
       if (!Number.isInteger(sym) || sym < 0 || sym > 1023) return text("bad symbol", 400);
 
+      const key = await streamKey(env, ip, day, slot);
       const now = Date.now();
       const st = await env.DB.prepare(
         "SELECT symbols FROM streams WHERE key = ? AND updated_at > ?"
@@ -45,7 +52,11 @@ export default {
       return text("ok");
     }
 
-    if (path === "/e") {
+    const me = path.match(/^\/e\/(\d+)$/);
+    if (me) {
+      const slot = Number(me[1]);
+      if (!Number.isInteger(slot) || slot < 0 || slot > MAX_SLOT) return text("bad slot", 400);
+      const key = await streamKey(env, ip, day, slot);
       const st = await env.DB.prepare(
         "SELECT buffer FROM streams WHERE key = ? AND updated_at > ?"
       ).bind(key, Date.now() - STREAM_TTL_MS).first();
@@ -55,13 +66,13 @@ export default {
 
       try {
         const payload = decodeFrame(st.buffer);
-        const meta = readMeta(payload);
+        const meta = parseSnapshot(payload);
         const res = await env.DB.prepare(
-          "INSERT INTO teams (balance, round, payload_hex, created_at) VALUES (?, ?, ?, ?)"
-        ).bind(meta.balance, meta.round, bytesToHex(payload), Date.now()).run();
+          "INSERT INTO teams (balance, round, wins, payload_hex, created_at) VALUES (?, ?, ?, ?, ?)"
+        ).bind(meta.balance, meta.round, meta.wins, bytesToHex(payload), Date.now()).run();
         return text(`ok id=${res.meta.last_row_id}`);
       } catch (e) {
-        return text(`bad frame: ${e.message}`, 400);
+        return text(`bad snapshot: ${e.message}`, 400);
       }
     }
 
@@ -99,6 +110,10 @@ async function sha256(s) {
   return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, "0")).join("");
 }
 
+function streamKey(env, ip, day, slot) {
+  return sha256(`${env.IP_SALT || "dev-salt"}|${day}|${ip}|${slot}`);
+}
+
 function bytesToHex(bytes) {
   return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -126,10 +141,58 @@ function decodeFrame(bits) {
   return out;
 }
 
-function readMeta(payload) {
-  if (payload.length < 2) throw new Error("payload too short");
-  const balance = payload[0];
-  const round = payload[1];
-  if (round < 1 || round > 30) throw new Error("round range");
-  return { balance, round };
+class BitReader {
+  constructor(bytes) {
+    this.bytes = bytes;
+    this.pos = 0;
+  }
+
+  read(count) {
+    let value = 0;
+    for (let i = 0; i < count; i++) {
+      const byteIndex = this.pos >> 3;
+      if (byteIndex >= this.bytes.length) throw new Error("payload too short");
+      const bit = (this.bytes[byteIndex] >> (7 - (this.pos & 7))) & 1;
+      value = (value << 1) | bit;
+      this.pos++;
+    }
+    return value;
+  }
+}
+
+function parseSnapshot(payload) {
+  if (payload.length < 3) throw new Error("payload too short");
+  const r = new BitReader(payload);
+  const version = r.read(4);
+  const balance = r.read(4);
+  const round = r.read(5);
+  const wins = r.read(4);
+  const unitCount = r.read(3);
+
+  if (version !== 1) throw new Error("unsupported version " + version);
+  if (round < 1 || round > 31) throw new Error("round range");
+  if (wins >= round) throw new Error("wins range");
+  if (unitCount < 1 || unitCount > 5) throw new Error("unitCount range");
+
+  const units = [];
+  for (let i = 0; i < unitCount; i++) {
+    const animalId = r.read(7);
+    const attack = r.read(8);
+    const health = r.read(8);
+    const itemId = r.read(6);
+    const star = r.read(2);
+    if (animalId < 1 || animalId > 127) throw new Error("animalId range");
+    if (health < 1) throw new Error("health range");
+    if (star < 1 || star > 3) throw new Error("star range");
+    units.push({ animalId, attack, health, itemId, star });
+  }
+
+  const expectedBits = 20 + 31 * unitCount;
+  const expectedBytes = Math.ceil(expectedBits / 8);
+  if (payload.length !== expectedBytes) throw new Error("payload length");
+  while (r.pos < expectedBytes * 8) {
+    if (r.read(1) !== 0) throw new Error("padding");
+  }
+
+  return { version, balance, round, wins, units };
 }

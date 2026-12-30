@@ -5,9 +5,9 @@ import { ProxyAgent, fetch as undiciFetch } from "undici";
 const base = process.argv[2] || "http://127.0.0.1:8787";
 const dispatcher = process.env.HTTPS_PROXY ? new ProxyAgent(process.env.HTTPS_PROXY) : undefined;
 
-// V2 sample snapshot: 5 units, round 1, 0 wins before the first battle
+// V1 internal sample snapshot (wide fields): 5 units, round 1, 0 wins before the first battle
 const snapshot = {
-  version: 2,
+  version: 1,
   balance: 1,
   round: 1,
   wins: 0,

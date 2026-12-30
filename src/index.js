@@ -165,29 +165,29 @@ function parseSnapshot(payload) {
   const r = new BitReader(payload);
   const version = r.read(4);
   const balance = r.read(4);
-  const round = r.read(5);
-  const wins = r.read(4);
+  const round = r.read(6);
+  const wins = r.read(5);
   const unitCount = r.read(3);
 
-  if (version !== 1) throw new Error("unsupported version " + version);
-  if (round < 1 || round > 31) throw new Error("round range");
+  if (version !== 2) throw new Error("unsupported version " + version);
+  if (round < 1 || round > 63) throw new Error("round range");
   if (wins >= round) throw new Error("wins range");
   if (unitCount < 1 || unitCount > 5) throw new Error("unitCount range");
 
   const units = [];
   for (let i = 0; i < unitCount; i++) {
-    const animalId = r.read(7);
+    const animalId = r.read(10);
     const attack = r.read(8);
     const health = r.read(8);
-    const itemId = r.read(6);
+    const itemId = r.read(8);
     const star = r.read(2);
-    if (animalId < 1 || animalId > 127) throw new Error("animalId range");
+    if (animalId < 1 || animalId > 1023) throw new Error("animalId range");
     if (health < 1) throw new Error("health range");
     if (star < 1 || star > 3) throw new Error("star range");
     units.push({ animalId, attack, health, itemId, star });
   }
 
-  const expectedBits = 20 + 31 * unitCount;
+  const expectedBits = 22 + 36 * unitCount;
   const expectedBytes = Math.ceil(expectedBits / 8);
   if (payload.length !== expectedBytes) throw new Error("payload length");
   while (r.pos < expectedBytes * 8) {

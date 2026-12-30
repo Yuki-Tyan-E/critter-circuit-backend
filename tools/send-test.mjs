@@ -5,9 +5,9 @@ import { ProxyAgent, fetch as undiciFetch } from "undici";
 const base = process.argv[2] || "http://127.0.0.1:8787";
 const dispatcher = process.env.HTTPS_PROXY ? new ProxyAgent(process.env.HTTPS_PROXY) : undefined;
 
-// V1 sample snapshot: 5 units, round 1, 0 wins before the first battle
+// V2 sample snapshot: 5 units, round 1, 0 wins before the first battle
 const snapshot = {
-  version: 1,
+  version: 2,
   balance: 1,
   round: 1,
   wins: 0,
@@ -27,14 +27,14 @@ function writeBits(value, count) {
 
 writeBits(snapshot.version, 4);
 writeBits(snapshot.balance, 4);
-writeBits(snapshot.round, 5);
-writeBits(snapshot.wins, 4);
+writeBits(snapshot.round, 6);
+writeBits(snapshot.wins, 5);
 writeBits(snapshot.units.length, 3);
 for (const u of snapshot.units) {
-  writeBits(u.animalId, 7);
+  writeBits(u.animalId, 10);
   writeBits(u.attack, 8);
   writeBits(u.health, 8);
-  writeBits(u.itemId, 6);
+  writeBits(u.itemId, 8);
   writeBits(u.star, 2);
 }
 while (bits.length % 8) bits.push(0);

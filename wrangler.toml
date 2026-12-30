@@ -1,0 +1,9 @@
+name = "sap-pool"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sap-pool-db"
+database_id = "55e34b6a-bfdb-4d73-be62-815785a69add"

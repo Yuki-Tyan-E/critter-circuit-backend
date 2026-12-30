@@ -1,0 +1,35 @@
+name: publish-pool
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      WORKER: https://sap-pool.yukityane.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch exports
+        run: |
+          mkdir -p docs/pool
+          for r in $(seq 1 15); do
+            printf -v n "%02d" "$r"
+            curl -fsS --max-time 30 "$WORKER/export/$r" -o "docs/pool/round-$n.txt" || true
+          done
+
+      - name: Commit
+        run: |
+          git config user.name "pool-bot"
+          git config user.email "pool-bot@users.noreply.github.com"
+          git add docs/pool
+          if ! git diff --cached --quiet; then
+            git commit -m "Update pool $(date -u +%FT%TZ)"
+            git push
+          fi

@@ -12,7 +12,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      WORKER: https://sap-pool.yukityane.workers.dev
+      WORKER: https://critter-circuit.yukityane.workers.dev
     steps:
       - uses: actions/checkout@v4
 

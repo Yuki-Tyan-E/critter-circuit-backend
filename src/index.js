@@ -2,6 +2,8 @@ const MAX_SYMBOLS = 200;
 const STREAM_TTL_MS = 120000;
 const MAX_EXPORT_CHARS = 6800;
 const MAX_SLOT = 15;
+const FORMAT_VERSION = 1; // current wire format, stamped by the server
+const BALANCE_VERSION = 1; // current ruleset, stamped by the server
 
 export default {
   async fetch(request, env) {
@@ -68,8 +70,8 @@ export default {
         const payload = decodeFrame(st.buffer);
         const meta = parseSnapshot(payload);
         const res = await env.DB.prepare(
-          "INSERT INTO teams (balance, pack, round, wins, payload_hex, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(meta.balance, meta.pack, meta.round, meta.wins, bytesToHex(payload), Date.now()).run();
+          "INSERT INTO teams (format_version, balance, pack, round, wins, payload_hex, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(FORMAT_VERSION, BALANCE_VERSION, meta.pack, meta.round, meta.wins, bytesToHex(payload), Date.now()).run();
         return text(`ok id=${res.meta.last_row_id}`);
       } catch (e) {
         return text(`bad snapshot: ${e.message}`, 400);
@@ -165,15 +167,12 @@ class BitReader {
 function parseSnapshot(payload) {
   if (payload.length < 3) throw new Error("payload too short");
   const r = new BitReader(payload);
-  const version = r.read(4);
-  const balance = r.read(4);
   const pack = r.read(6);
-  const round = r.read(5);
+  const round = r.read(4);
   const wins = r.read(4);
   const unitCount = r.read(3);
 
-  if (version !== 1) throw new Error("unsupported version " + version);
-  if (round < 1 || round > 31) throw new Error("round range");
+  if (round < 1 || round > 15) throw new Error("round range");
   if (wins >= round || wins > 7) throw new Error("wins range");
   if (unitCount < 1 || unitCount > 5) throw new Error("unitCount range");
 
@@ -190,12 +189,12 @@ function parseSnapshot(payload) {
     units.push({ animalId, attack, health, itemId, star });
   }
 
-  const expectedBits = 26 + 36 * unitCount;
+  const expectedBits = 17 + 36 * unitCount;
   const expectedBytes = Math.ceil(expectedBits / 8);
   if (payload.length !== expectedBytes) throw new Error("payload length");
   while (r.pos < expectedBytes * 8) {
     if (r.read(1) !== 0) throw new Error("padding");
   }
 
-  return { version, balance, pack, round, wins, units };
+  return { pack, round, wins, units };
 }

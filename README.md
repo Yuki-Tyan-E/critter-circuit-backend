@@ -3,7 +3,7 @@
 Cloudflare Worker + D1 backend for a global ghost-team pool, with a GitHub Pages mirror for VRChat-trusted reads.
 
 - Upload (requires Allow Untrusted URLs in VRChat): https://critter-circuit.yukityane.workers.dev
-- Read mirror: https://yuki-tyan-e.github.io/critter-circuit-backend/pool/round-01.txt
+- Read mirror (pack 1, round 1): https://yuki-tyan-e.github.io/critter-circuit-backend/pool/pack-01/round-01.txt
 
 ## Commands
 
@@ -21,6 +21,6 @@ npm run dev
 node tools/send-test.mjs http://127.0.0.1:8787
 ```
 
-Snapshot format V1 is documented in `FORMAT.md` (5 units, 36 bits per unit, 22-bit header with round and wins). `tools/send-test.mjs` sends a 5-unit sample snapshot encoded with that format.
+Snapshot format V1 is documented in `FORMAT.md` (5 units, 36 bits per unit, 28-bit header with pack, round and wins). `tools/send-test.mjs` sends a 5-unit sample snapshot encoded with that format.
 
 Secrets: `IP_SALT` is set with `wrangler secret put IP_SALT`; put `IP_SALT=...` in `.dev.vars` for local dev.

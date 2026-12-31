@@ -9,10 +9,11 @@ CREATE TABLE IF NOT EXISTS streams (
 CREATE TABLE IF NOT EXISTS teams (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   balance INTEGER NOT NULL,
+  pack INTEGER NOT NULL,
   round INTEGER NOT NULL,
   wins INTEGER NOT NULL,
   payload_hex TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_teams_round ON teams (round, id);
+CREATE INDEX IF NOT EXISTS idx_teams_pack_round ON teams (pack, round, id);

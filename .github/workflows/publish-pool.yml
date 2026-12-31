@@ -18,17 +18,21 @@ jobs:
 
       - name: Fetch exports
         run: |
-          mkdir -p docs/pool
-          for r in $(seq 1 15); do
-            printf -v n "%02d" "$r"
-            curl -fsS --max-time 30 "$WORKER/export/$r" -o "docs/pool/round-$n.txt" || true
+          rm -f docs/pool/round-*.txt
+          for p in 1; do
+            pack=$(printf "%02d" "$p")
+            mkdir -p "docs/pool/pack-$pack"
+            for r in $(seq 1 15); do
+              printf -v n "%02d" "$r"
+              curl -fsS --max-time 30 "$WORKER/export/$p/$r" -o "docs/pool/pack-$pack/round-$n.txt" || true
+            done
           done
 
       - name: Commit
         run: |
           git config user.name "pool-bot"
           git config user.email "pool-bot@users.noreply.github.com"
-          git add docs/pool
+          git add -A docs/pool
           if ! git diff --cached --quiet; then
             git commit -m "Update pool $(date -u +%FT%TZ)"
             git push

@@ -68,20 +68,22 @@ export default {
         const payload = decodeFrame(st.buffer);
         const meta = parseSnapshot(payload);
         const res = await env.DB.prepare(
-          "INSERT INTO teams (balance, round, wins, payload_hex, created_at) VALUES (?, ?, ?, ?, ?)"
-        ).bind(meta.balance, meta.round, meta.wins, bytesToHex(payload), Date.now()).run();
+          "INSERT INTO teams (balance, pack, round, wins, payload_hex, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(meta.balance, meta.pack, meta.round, meta.wins, bytesToHex(payload), Date.now()).run();
         return text(`ok id=${res.meta.last_row_id}`);
       } catch (e) {
         return text(`bad snapshot: ${e.message}`, 400);
       }
     }
 
-    const mx = path.match(/^\/export\/(\d+)$/);
+    const mx = path.match(/^\/export\/(\d+)\/(\d+)$/);
     if (mx) {
-      const round = Number(mx[1]);
+      const pack = Number(mx[1]);
+      const round = Number(mx[2]);
+      if (!Number.isInteger(pack) || pack < 0 || pack > 63) return text("bad pack", 400);
       const { results } = await env.DB.prepare(
-        "SELECT payload_hex FROM teams WHERE round = ? ORDER BY id DESC LIMIT 512"
-      ).bind(round).all();
+        "SELECT payload_hex FROM teams WHERE pack = ? AND round = ? ORDER BY id DESC LIMIT 512"
+      ).bind(pack, round).all();
 
       let out = "";
       for (const row of results) {
@@ -165,6 +167,7 @@ function parseSnapshot(payload) {
   const r = new BitReader(payload);
   const version = r.read(4);
   const balance = r.read(4);
+  const pack = r.read(6);
   const round = r.read(6);
   const wins = r.read(5);
   const unitCount = r.read(3);
@@ -187,12 +190,12 @@ function parseSnapshot(payload) {
     units.push({ animalId, attack, health, itemId, star });
   }
 
-  const expectedBits = 22 + 36 * unitCount;
+  const expectedBits = 28 + 36 * unitCount;
   const expectedBytes = Math.ceil(expectedBits / 8);
   if (payload.length !== expectedBytes) throw new Error("payload length");
   while (r.pos < expectedBytes * 8) {
     if (r.read(1) !== 0) throw new Error("padding");
   }
 
-  return { version, balance, round, wins, units };
+  return { version, balance, pack, round, wins, units };
 }

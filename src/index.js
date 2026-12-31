@@ -167,9 +167,9 @@ class BitReader {
 function parseSnapshot(payload) {
   if (payload.length < 3) throw new Error("payload too short");
   const r = new BitReader(payload);
-  const pack = r.read(5);
+  const pack = r.read(4);
   const round = r.read(5);
-  const wins = r.read(4);
+  const wins = r.read(3);
   const unitCount = r.read(3);
 
   if (round < 1 || round > 31) throw new Error("round range");
@@ -179,8 +179,8 @@ function parseSnapshot(payload) {
   const units = [];
   for (let i = 0; i < unitCount; i++) {
     const animalId = r.read(10);
-    const attack = r.read(8);
-    const health = r.read(8);
+    const attack = r.read(7);
+    const health = r.read(7);
     const itemId = r.read(9);
     const star = r.read(2);
     if (animalId < 1 || animalId > 1023) throw new Error("animalId range");
@@ -189,7 +189,7 @@ function parseSnapshot(payload) {
     units.push({ animalId, attack, health, itemId, star });
   }
 
-  const expectedBits = 17 + 37 * unitCount;
+  const expectedBits = 15 + 35 * unitCount;
   const expectedBytes = Math.ceil(expectedBits / 8);
   if (payload.length !== expectedBytes) throw new Error("payload length");
   while (r.pos < expectedBytes * 8) {

@@ -24,14 +24,14 @@ function writeBits(value, count) {
   for (let i = count - 1; i >= 0; i--) bits.push((value >> i) & 1);
 }
 
-writeBits(snapshot.pack, 5);
+writeBits(snapshot.pack, 4);
 writeBits(snapshot.round, 5);
-writeBits(snapshot.wins, 4);
+writeBits(snapshot.wins, 3);
 writeBits(snapshot.units.length, 3);
 for (const u of snapshot.units) {
   writeBits(u.animalId, 10);
-  writeBits(u.attack, 8);
-  writeBits(u.health, 8);
+  writeBits(u.attack, 7);
+  writeBits(u.health, 7);
   writeBits(u.itemId, 9);
   writeBits(u.star, 2);
 }

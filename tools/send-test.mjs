@@ -29,8 +29,8 @@ function writeBits(value, count) {
 writeBits(snapshot.version, 4);
 writeBits(snapshot.balance, 4);
 writeBits(snapshot.pack, 6);
-writeBits(snapshot.round, 6);
-writeBits(snapshot.wins, 5);
+writeBits(snapshot.round, 5);
+writeBits(snapshot.wins, 4);
 writeBits(snapshot.units.length, 3);
 for (const u of snapshot.units) {
   writeBits(u.animalId, 10);

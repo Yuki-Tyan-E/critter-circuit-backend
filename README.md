@@ -21,6 +21,6 @@ npm run dev
 node tools/send-test.mjs http://127.0.0.1:8787
 ```
 
-Snapshot format V1 is documented in `FORMAT.md` (5 units, 36 bits per unit, 28-bit header with pack, round and wins). `tools/send-test.mjs` sends a 5-unit sample snapshot encoded with that format.
+Snapshot format V1 is documented in `FORMAT.md` (5 units, 36 bits per unit, 26-bit header with pack, round and wins). `tools/send-test.mjs` sends a 5-unit sample snapshot encoded with that format.
 
 Secrets: `IP_SALT` is set with `wrangler secret put IP_SALT`; put `IP_SALT=...` in `.dev.vars` for local dev.

@@ -168,13 +168,13 @@ function parseSnapshot(payload) {
   const version = r.read(4);
   const balance = r.read(4);
   const pack = r.read(6);
-  const round = r.read(6);
-  const wins = r.read(5);
+  const round = r.read(5);
+  const wins = r.read(4);
   const unitCount = r.read(3);
 
   if (version !== 1) throw new Error("unsupported version " + version);
-  if (round < 1 || round > 63) throw new Error("round range");
-  if (wins >= round) throw new Error("wins range");
+  if (round < 1 || round > 31) throw new Error("round range");
+  if (wins >= round || wins > 7) throw new Error("wins range");
   if (unitCount < 1 || unitCount > 5) throw new Error("unitCount range");
 
   const units = [];
@@ -190,7 +190,7 @@ function parseSnapshot(payload) {
     units.push({ animalId, attack, health, itemId, star });
   }
 
-  const expectedBits = 28 + 36 * unitCount;
+  const expectedBits = 26 + 36 * unitCount;
   const expectedBytes = Math.ceil(expectedBits / 8);
   if (payload.length !== expectedBytes) throw new Error("payload length");
   while (r.pos < expectedBytes * 8) {

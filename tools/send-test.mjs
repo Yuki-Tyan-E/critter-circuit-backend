@@ -7,7 +7,7 @@ const dispatcher = process.env.HTTPS_PROXY ? new ProxyAgent(process.env.HTTPS_PR
 
 // V1 internal sample snapshot (wide fields): 5 units, round 1, 0 wins before the first battle
 const snapshot = {
-  pack: 1,
+  pack: 2, // official pack 1 (0/1 are custom balanced/unbalanced)
   round: 1,
   wins: 0,
   units: [
@@ -24,7 +24,7 @@ function writeBits(value, count) {
   for (let i = count - 1; i >= 0; i--) bits.push((value >> i) & 1);
 }
 
-writeBits(snapshot.pack, 4);
+writeBits(snapshot.pack, 5);
 writeBits(snapshot.round, 5);
 writeBits(snapshot.wins, 3);
 writeBits(snapshot.units.length, 3);

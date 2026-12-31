@@ -19,10 +19,10 @@ jobs:
       - name: Fetch exports
         run: |
           rm -f docs/pool/round-*.txt
-          for p in 1; do
+          for p in 0 1 2; do
             pack=$(printf "%02d" "$p")
             mkdir -p "docs/pool/pack-$pack"
-            for r in $(seq 1 15); do
+            for r in $(seq 1 31); do
               printf -v n "%02d" "$r"
               curl -fsS --max-time 30 "$WORKER/export/$p/$r" -o "docs/pool/pack-$pack/round-$n.txt" || true
             done

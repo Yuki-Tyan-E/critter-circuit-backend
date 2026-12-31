@@ -24,7 +24,7 @@ function writeBits(value, count) {
   for (let i = count - 1; i >= 0; i--) bits.push((value >> i) & 1);
 }
 
-writeBits(snapshot.pack, 5);
+writeBits(snapshot.pack, 4);
 writeBits(snapshot.round, 5);
 writeBits(snapshot.wins, 3);
 writeBits(snapshot.units.length, 3);
